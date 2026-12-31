@@ -1,6 +1,4 @@
-//go:build !wasm
-
-package notify
+package backend
 
 import (
 	"os"
@@ -10,20 +8,21 @@ import (
 	"time"
 
 	"webtyp.com/msgtype"
+	"webtyp.com/notify"
 )
 
 func TestCriticalFileLog_SkipsInfoAndWritesCritical(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "logs.log")
 	fl := NewCriticalFileLog(path)
 
-	if err := fl.WriteAlert(Alert{Code: "info.ok", Level: msgtype.Info, Subject: "ok", Body: "normal"}); err != nil {
+	if err := fl.WriteAlert(notify.Alert{Code: "info.ok", Level: msgtype.Info, Subject: "ok", Body: "normal"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Fatalf("Info alert must not create logs.log")
 	}
 
-	if err := fl.WriteAlert(Alert{Code: "security.malicious_content_blocked", Scope: "security", Level: msgtype.Error, Subject: "CSP", Body: "script-src"}); err != nil {
+	if err := fl.WriteAlert(notify.Alert{Code: "security.malicious_content_blocked", Scope: "security", Level: msgtype.Error, Subject: "CSP", Body: "script-src"}); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(path)
@@ -49,7 +48,7 @@ func TestCriticalFileLog_PrunesExpiredAndCapsSize(t *testing.T) {
 	fl := NewCriticalFileLog(path)
 	fl.now = func() time.Time { return now }
 
-	if err := fl.WriteAlert(Alert{Code: "security.new", Level: msgtype.Error, Subject: "now", Body: "fresh"}); err != nil {
+	if err := fl.WriteAlert(notify.Alert{Code: "security.new", Level: msgtype.Error, Subject: "now", Body: "fresh"}); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(path)
@@ -67,7 +66,7 @@ func TestCriticalFileLog_PrunesExpiredAndCapsSize(t *testing.T) {
 	// Verify hard byte cap drops oldest entries.
 	fl.maxBytes = 120
 	for i := 0; i < 5; i++ {
-		if err := fl.WriteAlert(Alert{Code: "security.burst", Level: msgtype.Error, Subject: "burst", Body: strings.Repeat("x", 40)}); err != nil {
+		if err := fl.WriteAlert(notify.Alert{Code: "security.burst", Level: msgtype.Error, Subject: "burst", Body: strings.Repeat("x", 40)}); err != nil {
 			t.Fatal(err)
 		}
 	}

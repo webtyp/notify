@@ -1,6 +1,5 @@
-//go:build !wasm
-
-package notify
+// Package backend holds the parts of notify that only a server can run.
+package backend
 
 import (
 	"os"
@@ -9,6 +8,7 @@ import (
 	"time"
 
 	"webtyp.com/msgtype"
+	"webtyp.com/notify"
 )
 
 const (
@@ -50,7 +50,7 @@ func NewCriticalFileLog(path string) *CriticalFileLog {
 
 // WriteAlert persists a when its level is Warning or Error, pruning expired
 // lines and trimming oldest entries when the size cap is exceeded.
-func (l *CriticalFileLog) WriteAlert(a Alert) error {
+func (l *CriticalFileLog) WriteAlert(a notify.Alert) error {
 	if a.Level != msgtype.Warning && a.Level != msgtype.Error {
 		return nil
 	}
@@ -81,7 +81,7 @@ func (l *CriticalFileLog) WriteAlert(a Alert) error {
 	return os.WriteFile(l.path, []byte(content), 0600)
 }
 
-func formatAlertLine(ts time.Time, a Alert) string {
+func formatAlertLine(ts time.Time, a notify.Alert) string {
 	level := strings.ToUpper(a.Level.String())
 	var b strings.Builder
 	b.WriteString(ts.Format(time.RFC3339))
